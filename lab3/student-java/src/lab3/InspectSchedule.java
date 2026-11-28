@@ -25,8 +25,6 @@ public class InspectSchedule {
     }
 
     public static void main(String[] args) throws Exception {
-        // IntelliJ запускает из корня репозитория. Из student-java
-        // передай ..\data первым аргументом командной строки.
         Path data = args.length > 0
                 ? Path.of(args[0])
                 : Path.of("lab3", "data");
@@ -98,7 +96,6 @@ public class InspectSchedule {
             int to = schedule.to(id);
             int pair = from * airports + to;
 
-            // Старшие 32 бита — время вылета, младшие — flightId.
             long entry = ((long) schedule.dep(id) << 32) | id;
             outgoing[from][outgoingPositions[from]++] = entry;
             byPair[pair][pairPositions[pair]++] = entry;
@@ -151,7 +148,6 @@ public class InspectSchedule {
 
             int firstArrival = schedule.arr(first);
 
-            // Один промежуточный аэропорт.
             long[] lastAfterFirst = index.fromTo(via1, to);
             int lastStart = lowerBound(
                     lastAfterFirst, firstArrival + 60);
@@ -171,7 +167,6 @@ public class InspectSchedule {
                         first, last, -1, 2);
             }
 
-            // Два промежуточных аэропорта.
             long[] middleFlights = index.outgoing[via1];
             int middleStart = lowerBound(
                     middleFlights, firstArrival + 60);
@@ -234,7 +229,6 @@ public class InspectSchedule {
         return left;
     }
 
-    // Отрицательный результат: кандидат лучше второго маршрута.
     private static int compareCandidate(
             int price, int duration,
             int first, int second, int third, int legs,
