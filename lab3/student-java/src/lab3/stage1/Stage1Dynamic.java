@@ -22,38 +22,26 @@ public class Stage1Dynamic {
         }
     }
 
-    private record Route(
-            int price, int duration,
-            int first, int second, int third, int legs) {
-    }
+    private record Route(int price, int duration, int first, int second, int third, int legs) { }
 
-    private record Result(long count, List<Route> top) {
-    }
+    private record Result(long count, List<Route> top) { }
 
     public static void main(String[] args) throws Exception {
-        Path data = args.length > 0
-                ? Path.of(args[0])
-                : Path.of("lab3", "data");
+        Path data = args.length > 0 ? Path.of(args[0]) : Path.of("lab3", "data");
 
-        int threads = args.length > 1
-                ? Integer.parseInt(args[1])
-                : 1;
+        int threads = args.length > 1 ? Integer.parseInt(args[1]) : 1;
 
-        int chunkSize = args.length > 2
-                ? Integer.parseInt(args[2])
-                : 1;
+        int chunkSize = args.length > 2 ? Integer.parseInt(args[2]) : 1;
 
         if (chunkSize < 1) {
-            throw new IllegalArgumentException(
-                    "chunkSize должен быть положительным");
+            throw new IllegalArgumentException("chunkSize должен быть положительным");
         }
 
         Schedule schedule = Schedule.open(data.resolve("schedule.bin"));
         Index index = buildIndex(schedule);
         ExecutorService pool = Executors.newFixedThreadPool(threads);
 
-        List<String> queries = Files.readAllLines(
-                data.resolve("queries.txt"));
+        List<String> queries = Files.readAllLines(data.resolve("queries.txt"));
 
         int queryNumber = 0;
         for (String line : queries) {
@@ -68,21 +56,13 @@ public class Stage1Dynamic {
             int day = Integer.parseInt(parts[2]);
 
             long started = System.nanoTime();
-            Result result = search(
-                    schedule, index, from, to, day,
-                    threads, chunkSize, pool);
+            Result result = search(schedule, index, from, to, day, chunkSize, pool);
             long ms = (System.nanoTime() - started) / 1_000_000;
 
-            System.out.printf(
-                    "Q%d %s %s %d count=%d ms=%d%n",
-                    queryNumber, parts[0], parts[1],
-                    day, result.count, ms);
+            System.out.printf("Q%d %s %s %d count=%d ms=%d%n", queryNumber, parts[0], parts[1], day, result.count, ms);
 
             for (Route route : result.top) {
-                System.out.printf(
-                        "  %d %d %s%n",
-                        route.price, route.duration,
-                        flightIds(route));
+                System.out.printf("  %d %d %s%n", route.price, route.duration, flightIds(route));
             }
         }
 
@@ -108,9 +88,7 @@ public class Stage1Dynamic {
             outgoing[i] = new long[outgoingSizes[i]];
         }
         for (int i = 0; i < byPair.length; i++) {
-            byPair[i] = pairSizes[i] == 0
-                    ? EMPTY
-                    : new long[pairSizes[i]];
+            byPair[i] = pairSizes[i] == 0 ? EMPTY : new long[pairSizes[i]];
         }
 
         int[] outgoingPositions = new int[airports];
@@ -136,36 +114,26 @@ public class Stage1Dynamic {
         return new Index(outgoing, byPair, airports);
     }
 
-    private static Result search(
-            Schedule schedule, Index index,
-            int from, int to, int day,
-            int threads, int chunkSize,
-            ExecutorService pool) throws Exception {
+    private static Result search(Schedule schedule, Index index, int from, int to, int day, int chunkSize, ExecutorService pool) throws Exception {
         long[] firstFlights = index.outgoing[from];
         int begin = lowerBound(firstFlights, day * 1440);
         int end = lowerBound(firstFlights, (day + 1) * 1440);
 
         List<Future<Result>> tasks = new ArrayList<>();
-        ConcurrentHashMap<String, Long> workByThread =
-                new ConcurrentHashMap<>();
+        ConcurrentHashMap<String, Long> workByThread = new ConcurrentHashMap<>();
 
         for (int start = begin; start < end; start += chunkSize) {
             int taskStart = start;
             int taskEnd = Math.min(end, start + chunkSize);
 
             tasks.add(pool.submit(() -> {
-                Result part = searchRange(
-                        schedule, index, from, to,
-                        taskStart, taskEnd);
-                workByThread.merge(
-                        Thread.currentThread().getName(),
-                        part.count, Long::sum);
+                Result part = searchRange(schedule, index, from, to, taskStart, taskEnd);
+                workByThread.merge(Thread.currentThread().getName(), part.count, Long::sum);
                 return part;
             }));
         }
 
-        PriorityQueue<Route> merged = new PriorityQueue<>(
-                11, (a, b) -> compareRoutes(b, a));
+        PriorityQueue<Route> merged = new PriorityQueue<>(11, (a, b) -> compareRoutes(b, a));
         long count = 0;
 
         for (Future<Result> task : tasks) {
@@ -173,19 +141,13 @@ public class Stage1Dynamic {
             count += part.count;
 
             for (Route route : part.top) {
-                offerTop(merged,
-                        route.price, route.duration,
-                        route.first, route.second, route.third,
-                        route.legs);
+                offerTop(merged, route.price, route.duration, route.first, route.second, route.third, route.legs);
             }
         }
 
-        if (day == 0
-                && from == schedule.airportId("BEC")
-                && to == schedule.airportId("LHR")) {
-            workByThread.forEach((name, routes) ->
-                    System.err.printf(
-                            "Dynamic,%s,%d%n", name, routes));
+        if (day == 0 && from == schedule.airportId("BEC") && to == schedule.airportId("LHR"))
+        {
+            workByThread.forEach((name, routes) -> System.err.printf("Dynamic,%s,%d%n", name, routes));
         }
 
         List<Route> best = new ArrayList<>(merged);
@@ -193,11 +155,8 @@ public class Stage1Dynamic {
         return new Result(count, best);
     }
 
-    private static Result searchRange(
-            Schedule schedule, Index index,
-            int from, int to, int begin, int end) {
-        PriorityQueue<Route> top = new PriorityQueue<>(
-                11, (a, b) -> compareRoutes(b, a));
+    private static Result searchRange(Schedule schedule, Index index, int from, int to, int begin, int end) {
+        PriorityQueue<Route> top = new PriorityQueue<>(11, (a, b) -> compareRoutes(b, a));
         long count = 0;
 
         long[] firstFlights = index.outgoing[from];
@@ -212,9 +171,7 @@ public class Stage1Dynamic {
 
             if (via1 == to) {
                 count++;
-                offerTop(top, firstPrice,
-                        schedule.arr(first) - departure,
-                        first, -1, -1, 1);
+                offerTop(top, firstPrice, schedule.arr(first) - departure, first, -1, -1, 1);
                 continue;
             }
             if (via1 == from) {
@@ -224,8 +181,7 @@ public class Stage1Dynamic {
             int firstArrival = schedule.arr(first);
 
             long[] lastAfterFirst = index.fromTo(via1, to);
-            int lastStart = lowerBound(
-                    lastAfterFirst, firstArrival + 60);
+            int lastStart = lowerBound(lastAfterFirst, firstArrival + 60);
 
             for (int j = lastStart; j < lastAfterFirst.length; j++) {
                 long entry = lastAfterFirst[j];
@@ -236,20 +192,15 @@ public class Stage1Dynamic {
 
                 int last = (int) entry;
                 count++;
-                offerTop(top,
-                        firstPrice + schedule.price(last),
-                        schedule.arr(last) - departure,
-                        first, last, -1, 2);
+                offerTop(top, firstPrice + schedule.price(last), schedule.arr(last) - departure, first, last, -1, 2);
             }
 
             long[] middleFlights = index.outgoing[via1];
-            int middleStart = lowerBound(
-                    middleFlights, firstArrival + 60);
+            int middleStart = lowerBound(middleFlights, firstArrival + 60);
 
             for (int j = middleStart; j < middleFlights.length; j++) {
                 long middleEntry = middleFlights[j];
-                int middleDeparture =
-                        (int) (middleEntry >>> 32);
+                int middleDeparture = (int) (middleEntry >>> 32);
                 if (middleDeparture > firstArrival + 360) {
                     break;
                 }
@@ -261,27 +212,20 @@ public class Stage1Dynamic {
                 }
 
                 int secondArrival = schedule.arr(second);
-                int partialPrice =
-                        firstPrice + schedule.price(second);
+                int partialPrice = firstPrice + schedule.price(second);
                 long[] lastFlights = index.fromTo(via2, to);
-                int thirdStart = lowerBound(
-                        lastFlights, secondArrival + 60);
+                int thirdStart = lowerBound(lastFlights, secondArrival + 60);
 
-                for (int k = thirdStart;
-                     k < lastFlights.length; k++) {
+                for (int k = thirdStart; k < lastFlights.length; k++) {
                     long lastEntry = lastFlights[k];
-                    int lastDeparture =
-                            (int) (lastEntry >>> 32);
+                    int lastDeparture = (int) (lastEntry >>> 32);
                     if (lastDeparture > secondArrival + 360) {
                         break;
                     }
 
                     int third = (int) lastEntry;
                     count++;
-                    offerTop(top,
-                            partialPrice + schedule.price(third),
-                            schedule.arr(third) - departure,
-                            first, second, third, 3);
+                    offerTop(top, partialPrice + schedule.price(third), schedule.arr(third) - departure, first, second, third, 3);
                 }
             }
         }
@@ -291,15 +235,13 @@ public class Stage1Dynamic {
         return new Result(count, best);
     }
 
-    private static int lowerBound(
-            long[] flights, int earliest) {
+    private static int lowerBound(long[] flights, int earliest) {
         int left = 0;
         int right = flights.length;
 
         while (left < right) {
             int middle = (left + right) / 2;
-            int departure =
-                    (int) (flights[middle] >>> 32);
+            int departure = (int) (flights[middle] >>> 32);
 
             if (departure < earliest) {
                 left = middle + 1;
@@ -310,15 +252,14 @@ public class Stage1Dynamic {
         return left;
     }
 
-    private static int compareCandidate(
-            int price, int duration,
-            int first, int second, int third, int legs,
-            Route other) {
+    private static int compareCandidate(int price, int duration, int first, int second, int third, int legs, Route other) {
         int result = Integer.compare(price, other.price);
-        if (result != 0) return result;
+        if (result != 0)
+            return result;
 
         result = Integer.compare(duration, other.duration);
-        if (result != 0) return result;
+        if (result != 0)
+            return result;
 
         int commonLegs = Math.min(legs, other.legs);
         for (int i = 0; i < commonLegs; i++) {
@@ -334,42 +275,34 @@ public class Stage1Dynamic {
             };
 
             result = Integer.compare(candidateId, otherId);
-            if (result != 0) return result;
+            if (result != 0)
+                return result;
         }
 
         return Integer.compare(legs, other.legs);
     }
 
     private static int compareRoutes(Route a, Route b) {
-        return compareCandidate(
-                a.price, a.duration,
-                a.first, a.second, a.third, a.legs, b);
+        return compareCandidate(a.price, a.duration, a.first, a.second, a.third, a.legs, b);
     }
 
-    private static void offerTop(
-            PriorityQueue<Route> top,
-            int price, int duration,
-            int first, int second, int third, int legs) {
-        if (top.size() == 10
-                && compareCandidate(
-                price, duration,
-                first, second, third, legs,
-                top.peek()) >= 0) {
+    private static void offerTop(PriorityQueue<Route> top, int price, int duration, int first, int second, int third, int legs) {
+        if (top.size() == 10 && compareCandidate(price, duration, first, second, third, legs, top.peek()) >= 0) {
             return;
         }
 
         if (top.size() == 10) {
             top.poll();
         }
-        top.add(new Route(
-                price, duration,
-                first, second, third, legs));
+        top.add(new Route(price, duration, first, second, third, legs));
     }
 
     private static String flightIds(Route route) {
         String result = Integer.toString(route.first);
-        if (route.legs >= 2) result += "-" + route.second;
-        if (route.legs >= 3) result += "-" + route.third;
+        if (route.legs >= 2)
+            result += "-" + route.second;
+        if (route.legs >= 3)
+            result += "-" + route.third;
         return result;
     }
 }

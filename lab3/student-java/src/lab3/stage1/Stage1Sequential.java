@@ -18,24 +18,19 @@ public class Stage1Sequential {
         }
     }
 
-    private record Route(
-            int price, int duration,
-            int first, int second, int third, int legs) {
+    private record Route(int price, int duration, int first, int second, int third, int legs) {
     }
 
     private record Result(long count, List<Route> top) {
     }
 
-    public static void main(String[] args) throws Exception {
-        Path data = args.length > 0
-                ? Path.of(args[0])
-                : Path.of("lab3", "data");
+    static void main(String[] args) throws Exception {
+        Path data = args.length > 0 ? Path.of(args[0]) : Path.of("lab3", "data");
 
         Schedule schedule = Schedule.open(data.resolve("schedule.bin"));
         Index index = buildIndex(schedule);
 
-        List<String> queries = Files.readAllLines(
-                data.resolve("queries.txt"));
+        List<String> queries = Files.readAllLines(data.resolve("queries.txt"));
 
         int queryNumber = 0;
         for (String line : queries) {
@@ -53,15 +48,10 @@ public class Stage1Sequential {
             Result result = search(schedule, index, from, to, day);
             long ms = (System.nanoTime() - started) / 1_000_000;
 
-            System.out.printf(
-                    "Q%d %s %s %d count=%d ms=%d%n",
-                    queryNumber, parts[0], parts[1],
-                    day, result.count, ms);
+            System.out.printf("Q%d %s %s %d count=%d ms=%d%n", queryNumber, parts[0], parts[1], day, result.count, ms);
 
             for (Route route : result.top) {
-                System.out.printf(
-                        "  %d %d %s%n",
-                        route.price, route.duration, flightIds(route));
+                System.out.printf("  %d %d %s%n", route.price, route.duration, flightIds(route));
             }
         }
     }
@@ -85,9 +75,7 @@ public class Stage1Sequential {
             outgoing[i] = new long[outgoingSizes[i]];
         }
         for (int i = 0; i < byPair.length; i++) {
-            byPair[i] = pairSizes[i] == 0
-                    ? EMPTY
-                    : new long[pairSizes[i]];
+            byPair[i] = pairSizes[i] == 0 ? EMPTY : new long[pairSizes[i]];
         }
 
         int[] outgoingPositions = new int[airports];
@@ -113,11 +101,8 @@ public class Stage1Sequential {
         return new Index(outgoing, byPair, airports);
     }
 
-    private static Result search(
-            Schedule schedule, Index index,
-            int from, int to, int day) {
-        PriorityQueue<Route> top = new PriorityQueue<>(
-                11, (a, b) -> compareRoutes(b, a));
+    private static Result search(Schedule schedule, Index index, int from, int to, int day) {
+        PriorityQueue<Route> top = new PriorityQueue<>(11, (a, b) -> compareRoutes(b, a));
 
         long count = 0;
         int dayStart = day * 1440;
@@ -139,9 +124,7 @@ public class Stage1Sequential {
 
             if (via1 == to) {
                 count++;
-                offerTop(top, firstPrice,
-                        schedule.arr(first) - departure,
-                        first, -1, -1, 1);
+                offerTop(top, firstPrice, schedule.arr(first) - departure, first, -1, -1, 1);
                 continue;
             }
             if (via1 == from) {
@@ -151,8 +134,7 @@ public class Stage1Sequential {
             int firstArrival = schedule.arr(first);
 
             long[] lastAfterFirst = index.fromTo(via1, to);
-            int lastStart = lowerBound(
-                    lastAfterFirst, firstArrival + 60);
+            int lastStart = lowerBound(lastAfterFirst, firstArrival + 60);
 
             for (int j = lastStart; j < lastAfterFirst.length; j++) {
                 long entry = lastAfterFirst[j];
@@ -163,15 +145,11 @@ public class Stage1Sequential {
 
                 int last = (int) entry;
                 count++;
-                offerTop(top,
-                        firstPrice + schedule.price(last),
-                        schedule.arr(last) - departure,
-                        first, last, -1, 2);
+                offerTop(top, firstPrice + schedule.price(last), schedule.arr(last) - departure, first, last, -1, 2);
             }
 
             long[] middleFlights = index.outgoing[via1];
-            int middleStart = lowerBound(
-                    middleFlights, firstArrival + 60);
+            int middleStart = lowerBound(middleFlights, firstArrival + 60);
 
             for (int j = middleStart; j < middleFlights.length; j++) {
                 long middleEntry = middleFlights[j];
@@ -189,8 +167,7 @@ public class Stage1Sequential {
                 int secondArrival = schedule.arr(second);
                 int partialPrice = firstPrice + schedule.price(second);
                 long[] lastFlights = index.fromTo(via2, to);
-                int thirdStart = lowerBound(
-                        lastFlights, secondArrival + 60);
+                int thirdStart = lowerBound(lastFlights, secondArrival + 60);
 
                 for (int k = thirdStart; k < lastFlights.length; k++) {
                     long lastEntry = lastFlights[k];
@@ -201,10 +178,7 @@ public class Stage1Sequential {
 
                     int third = (int) lastEntry;
                     count++;
-                    offerTop(top,
-                            partialPrice + schedule.price(third),
-                            schedule.arr(third) - departure,
-                            first, second, third, 3);
+                    offerTop(top, partialPrice + schedule.price(third), schedule.arr(third) - departure, first, second, third, 3);
                 }
             }
         }
@@ -231,15 +205,14 @@ public class Stage1Sequential {
         return left;
     }
 
-    private static int compareCandidate(
-            int price, int duration,
-            int first, int second, int third, int legs,
-            Route other) {
+    private static int compareCandidate(int price, int duration, int first, int second, int third, int legs, Route other) {
         int result = Integer.compare(price, other.price);
-        if (result != 0) return result;
+        if (result != 0)
+            return result;
 
         result = Integer.compare(duration, other.duration);
-        if (result != 0) return result;
+        if (result != 0)
+            return result;
 
         int commonLegs = Math.min(legs, other.legs);
         for (int i = 0; i < commonLegs; i++) {
@@ -255,41 +228,34 @@ public class Stage1Sequential {
             };
 
             result = Integer.compare(candidateId, otherId);
-            if (result != 0) return result;
+            if (result != 0)
+                return result;
         }
 
         return Integer.compare(legs, other.legs);
     }
 
     private static int compareRoutes(Route a, Route b) {
-        return compareCandidate(
-                a.price, a.duration,
-                a.first, a.second, a.third, a.legs, b);
+        return compareCandidate(a.price, a.duration, a.first, a.second, a.third, a.legs, b);
     }
 
-    private static void offerTop(
-            PriorityQueue<Route> top,
-            int price, int duration,
-            int first, int second, int third, int legs) {
-        if (top.size() == 10
-                && compareCandidate(
-                price, duration,
-                first, second, third, legs,
-                top.peek()) >= 0) {
+    private static void offerTop(PriorityQueue<Route> top, int price, int duration, int first, int second, int third, int legs) {
+        if (top.size() == 10 && compareCandidate(price, duration, first, second, third, legs, top.peek()) >= 0) {
             return;
         }
 
         if (top.size() == 10) {
             top.poll();
         }
-        top.add(new Route(
-                price, duration, first, second, third, legs));
+        top.add(new Route(price, duration, first, second, third, legs));
     }
 
     private static String flightIds(Route route) {
         String result = Integer.toString(route.first);
-        if (route.legs >= 2) result += "-" + route.second;
-        if (route.legs >= 3) result += "-" + route.third;
+        if (route.legs >= 2)
+            result += "-" + route.second;
+        if (route.legs >= 3)
+            result += "-" + route.third;
         return result;
     }
 }
