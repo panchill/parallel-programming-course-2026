@@ -145,11 +145,6 @@ public class Stage1Dynamic {
             }
         }
 
-        if (day == 0 && from == schedule.airportId("BEC") && to == schedule.airportId("LHR"))
-        {
-            workByThread.forEach((name, routes) -> System.err.printf("Dynamic,%s,%d%n", name, routes));
-        }
-
         List<Route> best = new ArrayList<>(merged);
         best.sort(Stage1Dynamic::compareRoutes);
         return new Result(count, best);

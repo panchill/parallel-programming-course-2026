@@ -121,12 +121,6 @@ public class Stage1Static {
             worker.join();
         }
 
-        if (day == 0 && from == schedule.airportId("BEC") && to == schedule.airportId("LHR")) {
-            for (int i = 0; i < threads; i++) {
-                System.err.printf("Static,%d,%d%n", i, parts[i].count);
-            }
-        }
-
         PriorityQueue<Route> merged = new PriorityQueue<>(11, (a, b) -> compareRoutes(b, a));
         long count = 0;
 

@@ -87,8 +87,14 @@ public class Stage1Sequential {
             int pair = from * airports + to;
 
             long entry = ((long) schedule.dep(id) << 32) | id;
-            outgoing[from][outgoingPositions[from]++] = entry;
-            byPair[pair][pairPositions[pair]++] = entry;
+
+            int position_outgoing = outgoingPositions[from];
+            outgoing[from][position_outgoing] = entry;
+            outgoingPositions[from]++;
+
+            int position_pair = pairPositions[pair];
+            byPair[pair][position_pair] = entry;
+            pairPositions[pair]++;
         }
 
         for (long[] flights : outgoing) {
